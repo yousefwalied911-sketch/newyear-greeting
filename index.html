@@ -60,7 +60,7 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
   <input id="name" placeholder="مثال: رودي">
   <label>اختار رسالة جاهزة (تقدر تعدل فيها)</label>
   <select id="tpl">
-    <option value="0">رسالة دافية</option>
+    <option value="0">رسالة يوسف القصيرة</option>
     <option value="1">رسالة قصيرة</option>
     <option value="2">رسالة نجاح وأمنيات</option>
   </select>
@@ -90,41 +90,125 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
 </div>
 <script>
 const T=[
-"كل سنة وأنت بخير يا {name} 🎆\n2026 عدّت بحلوها وتعبها، و2027 جاية على قد قلبك. ربنا يخلي أيامك أخف، وضحكتك أقرب، والحاجات اللي بتتمناها تلاقيك قبل ما تدوّر عليها.",
+"بخ يوسف بيسلم عليك/ي وباعتلك هديه افتحها يلا 😊",
 "كل سنة وأنت طيب يا {name} ✨\nسنة جديدة سعيدة عليك، مليانة فرحة ونجاح وراحة بال.",
 "يا {name}، سنة 2027 دي سنتك بإذن الله 🌟\nربنا يحققلك كل اللي بتتمناه، ويفتحلك أبواب الخير من حيث لا تحتسب. كل سنة وأنت بخير!"];
 const $=id=>document.getElementById(id);
 function fill(){const n=$('name').value.trim()||'صديقي';
  $('msg').value=T[+$('tpl').value].replaceAll('{name}',n);}
-let edited=false;$('msg').oninput=()=>edited=true;
-$('tpl').onchange=()=>{edited=false;fill();};
-$('name').oninput=()=>{if(!edited)fill();};fill();
-function link(){
- const data={n:$('name').value.trim(),m:$('msg').value.trim(),f:$('from').value.trim()};
- if(!data.n||!data.m){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return null;}
- const enc=btoa(unescape(encodeURIComponent(JSON.stringify(data))))
-   .replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
- return location.origin+location.pathname+'#r='+enc;}
-$('wa').onclick=()=>{const l=link();if(!l)return;
- $('out').style.display='block';$('out').textContent=l;
- open('https://wa.me/?text='+encodeURIComponent('🎆 عملتلك تهنئة رأس السنة باسمك، افتح اللينك ده:\n'+l),'_blank');};
-$('cp').onclick=async()=>{const l=link();if(!l)return;
- $('out').style.display='block';$('out').textContent=l;
- try{await navigator.clipboard.writeText(l);$('cp').textContent='✅ اتنسخ! الصقه وابعت';}
+let edited=false;$('msg').oninput=()=>{edited=true;refresh();};
+$('tpl').onchange=()=>{edited=false;fill();refresh();};
+$('name').oninput=()=>{if(!edited)fill();refresh();};
+$('from').oninput=()=>refresh();fill();
+//==CODEC==
+// Short links (#s=): template links store only template no. + name,
+// edited templates store only the changed part, fully custom text is
+// deflate-compressed. Old #r= links still open.
+const SEP='\x1f';
+function fromField(f){return f==='يوسف'?'':(f===''?'~':(f[0]==='~'?'~'+f:f));}
+function fromValue(v){return v===''?'يوسف':(v==='~'?'':(v.startsWith('~~')?v.slice(1):v));}
+function payloadCandidates(n,m,f){
+ for(let i=0;i<T.length;i++)
+  if(m===T[i].replaceAll('{name}',n))return['T'+i+SEP+n+SEP+fromField(f)];
+ const out=['C'+SEP+n+SEP+fromField(f)+SEP+m];
+ for(let i=0;i<T.length;i++){
+  const t=T[i].replaceAll('{name}',n);
+  let pre=0;while(pre<t.length&&pre<m.length&&t[pre]===m[pre])pre++;
+  let suf=0;while(suf<t.length-pre&&suf<m.length-pre&&
+    t[t.length-1-suf]===m[m.length-1-suf])suf++;
+  const d='D'+i+SEP+n+SEP+fromField(f)+SEP+pre+SEP+suf+SEP+
+    m.slice(pre,m.length-suf);
+  out.push(d);}
+ return out;}
+function b64url(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);
+ return btoa(s).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');}
+function unb64url(s){s=s.replaceAll('-','+').replaceAll('_','/');
+ while(s.length%4)s+='=';const bin=atob(s),out=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+async function deflate(bytes){
+ const cs=new CompressionStream('deflate-raw');
+ const buf=await new Response(new Blob([bytes]).stream()
+   .pipeThrough(cs)).arrayBuffer();
+ return new Uint8Array(buf);}
+async function inflate(bytes){
+ const ds=new DecompressionStream('deflate-raw');
+ const buf=await new Response(new Blob([bytes]).stream()
+   .pipeThrough(ds)).arrayBuffer();
+ return new Uint8Array(buf);}
+async function encodeShort(n,m,f){
+ let best=null;
+ for(const p of payloadCandidates(n,m,f)){
+  const bytes=new TextEncoder().encode(p);
+  const raw='a'+b64url(bytes);
+  if(!best||raw.length<best.length)best=raw;
+  if(typeof CompressionStream!=='undefined'){
+   try{const c='b'+b64url(await deflate(bytes));
+    if(c.length<best.length)best=c;}catch(e){}}}
+ return best;}
+async function decodeShort(code){
+ const bytes=code[0]==='b'?await inflate(unb64url(code.slice(1)))
+   :unb64url(code.slice(1));
+ const p=new TextDecoder().decode(bytes),parts=p.split(SEP);
+ const kind=p[0],idx=+p[1];
+ if(kind==='T')return{n:parts[1],f:fromValue(parts[2]||''),
+   m:T[idx].replaceAll('{name}',parts[1])};
+ if(kind==='D'){const t=T[idx].replaceAll('{name}',parts[1]);
+  const pre=+parts[3],suf=+parts[4];
+  return{n:parts[1],f:fromValue(parts[2]||''),
+   m:t.slice(0,pre)+parts.slice(5).join(SEP)+t.slice(t.length-suf)};}
+ return{n:parts[1],f:fromValue(parts[2]||''),
+   m:parts.slice(3).join(SEP)};}
+//==/CODEC==
+function snapshot(){return[$('name').value.trim(),$('msg').value.trim(),
+ $('from').value.trim()];}
+let cached={key:'',link:''};
+async function makeLink(){
+ const[n,m,f]=snapshot();
+ if(!n||!m)return null;
+ return location.origin+location.pathname+'#s='+await encodeShort(n,m,f);}
+async function refresh(){
+ const key=snapshot().join(SEP),l=await makeLink();
+ if(l&&snapshot().join(SEP)===key)cached={key,link:l};}
+async function link(){
+ const key=snapshot().join(SEP);
+ if(cached.key===key&&cached.link)return cached.link;
+ const l=await makeLink();
+ if(!l){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return null;}
+ cached={key,link:l};return l;}
+function show(l){$('out').style.display='block';
+ $('out').textContent=l+'\n('+l.length+' حرف)';}
+$('wa').onclick=async()=>{
+ const[n,m]=snapshot();
+ if(!n||!m){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return;}
+ const w=open('','_blank'),l=await link();if(!l){if(w)w.close();return;}
+ show(l);
+ const url='https://wa.me/?text='+encodeURIComponent(
+  '🎆 عملتلك تهنئة رأس السنة باسمك، افتح اللينك ده:\n'+l);
+ if(w)w.location.href=url;else location.href=url;};
+$('cp').onclick=async()=>{const l=await link();if(!l)return;show(l);
+ try{await navigator.clipboard.writeText(l);
+  $('cp').textContent='✅ اتنسخ! الصقه وابعت';}
  catch(e){$('cp').textContent='انسخ اللينك اللي تحت';}};
-// Recipient view
-if(location.hash.startsWith('#r=')){
- try{let s=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
-  while(s.length%4)s+='=';
-  const d=JSON.parse(decodeURIComponent(escape(atob(s))));
-  $('creator').classList.add('hidden');$('recipient').classList.remove('hidden');
-  $('envName').textContent='تهنئة خاصة لـ '+d.n+' 🎁';
-  $('rMsg').textContent=d.m;
-  $('rFrom').textContent=d.f?('— من '+d.f):'';
-  $('env').onclick=()=>{$('env').classList.add('hidden');
-   $('opened').classList.remove('hidden');burst(8);};
+refresh();
+// Recipient view (new #s= and old #r= links)
+(async()=>{
+ let d=null;
+ try{
+  if(location.hash.startsWith('#s='))
+   d=await decodeShort(location.hash.slice(3));
+  else if(location.hash.startsWith('#r=')){
+   let s=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
+   while(s.length%4)s+='=';
+   d=JSON.parse(decodeURIComponent(escape(atob(s))));}
  }catch(e){}
-}
+ if(!d||!d.n)return;
+ $('creator').classList.add('hidden');$('recipient').classList.remove('hidden');
+ $('envName').textContent='تهنئة خاصة لـ '+d.n+' 🎁';
+ $('rMsg').textContent=d.m;
+ $('rFrom').textContent=d.f?('— من '+d.f):'';
+ $('env').onclick=()=>{$('env').classList.add('hidden');
+  $('opened').classList.remove('hidden');burst(8);};
+})();
 // Countdown to 2027
 function tick(){const t=new Date('2027-01-01T00:00:00+02:00')-new Date();
  if(t<=0){$('count').textContent='🎉 كل سنة وأنتم بخير! 2027 وصلت';return;}
