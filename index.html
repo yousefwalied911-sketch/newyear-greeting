@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تهنئة رأس السنة 2027 🎆</title>
-<!-- v3 short share -->
+<!-- v4 restore interior, short share link only -->
 <meta http-equiv="Cache-Control" content="no-cache">
 <style>
 *{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
@@ -62,7 +62,7 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
   <input id="name" placeholder="مثال: رودي">
   <label>اختار رسالة جاهزة (تقدر تعدل فيها)</label>
   <select id="tpl">
-    <option value="0">رسالة يوسف القصيرة</option>
+    <option value="0">رسالة دافية</option>
     <option value="1">رسالة قصيرة</option>
     <option value="2">رسالة نجاح وأمنيات</option>
   </select>
@@ -71,7 +71,7 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
   <label>اسمك (من مين؟)</label>
   <input id="from" placeholder="مثال: يوسف">
   <button class="share" id="wa">💬 ابعت واتساب على طول</button>
-  <button class="copy" id="cp">🔗 انسخ الرسالة واللينك</button>
+  <button class="copy" id="cp">🔗 انسخ اللينك</button>
   <div id="out"></div>
 </div>
 
@@ -92,7 +92,7 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
 </div>
 <script>
 const T=[
-"بخ يوسف بيسلم عليك/ي وباعتلك هديه افتحها يلا 😊",
+"كل سنة وأنت بخير يا {name} 🎆\n2026 عدّت بحلوها وتعبها، و2027 جاية على قد قلبك. ربنا يخلي أيامك أخف، وضحكتك أقرب، والحاجات اللي بتتمناها تلاقيك قبل ما تدوّر عليها.",
 "كل سنة وأنت طيب يا {name} ✨\nسنة جديدة سعيدة عليك، مليانة فرحة ونجاح وراحة بال.",
 "يا {name}، سنة 2027 دي سنتك بإذن الله 🌟\nربنا يحققلك كل اللي بتتمناه، ويفتحلك أبواب الخير من حيث لا تحتسب. كل سنة وأنت بخير!"];
 const $=id=>document.getElementById(id);
@@ -178,7 +178,7 @@ async function link(){
  if(!l){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return null;}
  cached={key,link:l};return l;}
 function show(l){$('out').style.display='block';
- $('out').textContent=l+'\n('+l.length+' حرف)';}
+ $('out').textContent=l;}
 $('wa').onclick=async()=>{
  const[n,m]=snapshot();
  if(!n||!m){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return;}
@@ -188,7 +188,7 @@ $('wa').onclick=async()=>{
  const url='https://wa.me/?text='+encodeURIComponent(share);
  if(w)w.location.href=url;else location.href=url;};
 $('cp').onclick=async()=>{const l=await link();if(!l)return;show(l);
- try{await navigator.clipboard.writeText('بخ يوسف بيسلم عليك وباعتلك هديه افتحها يلا 😊\nيارب الهديه تعجبك\n'+l);
+ try{await navigator.clipboard.writeText(l);
   $('cp').textContent='✅ اتنسخ! الصقه وابعت';}
  catch(e){$('cp').textContent='انسخ اللينك اللي تحت';}};
 refresh();
