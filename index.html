@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تهنئة رأس السنة 2027 🎆</title>
+<!-- v3 short share -->
+<meta http-equiv="Cache-Control" content="no-cache">
 <style>
 *{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
 body{margin:0;min-height:100vh;color:#fff;overflow-x:hidden;
@@ -69,7 +71,7 @@ filter:drop-shadow(0 2px 10px rgba(255,215,0,.35))}
   <label>اسمك (من مين؟)</label>
   <input id="from" placeholder="مثال: يوسف">
   <button class="share" id="wa">💬 ابعت واتساب على طول</button>
-  <button class="copy" id="cp">🔗 انسخ اللينك</button>
+  <button class="copy" id="cp">🔗 انسخ الرسالة واللينك</button>
   <div id="out"></div>
 </div>
 
@@ -182,11 +184,11 @@ $('wa').onclick=async()=>{
  if(!n||!m){alert('اكتب اسم اللي هتبعتله والرسالة الأول');return;}
  const w=open('','_blank'),l=await link();if(!l){if(w)w.close();return;}
  show(l);
- const url='https://wa.me/?text='+encodeURIComponent(
-  '🎆 عملتلك تهنئة رأس السنة باسمك، افتح اللينك ده:\n'+l);
+ const share='بخ يوسف بيسلم عليك وباعتلك هديه افتحها يلا 😊\nيارب الهديه تعجبك\n'+l;
+ const url='https://wa.me/?text='+encodeURIComponent(share);
  if(w)w.location.href=url;else location.href=url;};
 $('cp').onclick=async()=>{const l=await link();if(!l)return;show(l);
- try{await navigator.clipboard.writeText(l);
+ try{await navigator.clipboard.writeText('بخ يوسف بيسلم عليك وباعتلك هديه افتحها يلا 😊\nيارب الهديه تعجبك\n'+l);
   $('cp').textContent='✅ اتنسخ! الصقه وابعت';}
  catch(e){$('cp').textContent='انسخ اللينك اللي تحت';}};
 refresh();
